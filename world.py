@@ -148,13 +148,14 @@ class World:
 
     def render_face_highlight(self, position, normal, color=(1.0, 1.0, 0.0)):
         """Highlight the face of a block with a wireframe."""
-        if position:
+        if position and normal:
             glPushMatrix()
             glTranslatef(position[0] + 0.5, position[1] + 0.5, position[2] + 0.5)
-            glColor3f(*color)  # Face highlight color
+            glColor3f(*color)  # Highlight color (e.g., yellow)
+
             glBegin(GL_LINES)
 
-            # Define face vertices based on the normal
+            # Define the vertices for each face based on the normal
             if normal == (0, 1, 0):  # Top face
                 corners = [(-0.5, 0.5, -0.5), (0.5, 0.5, -0.5), (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5)]
             elif normal == (0, -1, 0):  # Bottom face
@@ -168,12 +169,14 @@ class World:
             elif normal == (0, 0, -1):  # Back face
                 corners = [(-0.5, -0.5, -0.5), (0.5, -0.5, -0.5), (0.5, 0.5, -0.5), (-0.5, 0.5, -0.5)]
 
-            # Render the wireframe for the face
+            # Draw the edges of the face
             for i in range(len(corners)):
                 glVertex3f(*corners[i])
                 glVertex3f(*corners[(i + 1) % len(corners)])
             glEnd()
+
             glPopMatrix()
+
 
     def render_full_wireframe(self, position, color=(1.0, 1.0, 0.0)):
         """Render a full wireframe cube at the given position."""

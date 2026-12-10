@@ -7,7 +7,7 @@ class Player:
         self.bounding_box = bounding_box  # Bounding box as [(min_x, max_x), (min_y, max_y), (min_z, max_z)]
         self.velocity = [0.0, 0.0, 0.0]  # Velocity vector for movement and gravity
         self.gravity = -9.8  # Gravity constant
-        self.jump_speed = 15.0  # Initial upward velocity when jumping
+        self.jump_speed = 5.0  # Initial upward velocity when jumping
         self.speed = 5.0  # Movement speed (units per second)
         self.yaw = -90.0  # Horizontal rotation (degrees)
         self.pitch = 0.0  # Vertical rotation (degrees)

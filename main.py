@@ -43,8 +43,6 @@ def update(delta_time):
 
 
 def render():
-    glLineWidth(2.0)  # Set uniform line thickness
-
     """Render game world."""
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
     glLoadIdentity()
@@ -74,44 +72,42 @@ def render():
     # Highlight the current block or floor cell
     highlight_block()
 
-    # Draw the camera direction
+    # Draw the crosshair
+    draw_crosshair()
+
+    # Draw the look ray (if necessary)
+    draw_look_ray()
+
+    # Draw the camera direction (if necessary)
     draw_camera_direction()
-
-
-# Track mouse press state
-mouse_pressed = False
 
 
 def add_block():
     """Add a block where the player is pointing."""
-    global mouse_pressed
+    position = player.get_position()
+    direction = player.get_camera_direction()
 
-    # Check if the left mouse button is pressed
-    if glfw.get_mouse_button(engine.window, glfw.MOUSE_BUTTON_LEFT) == glfw.PRESS:
-        if not mouse_pressed:  # Place a block only once per click
-            position = player.get_position()
-            direction = player.get_camera_direction()
+    # Perform raycast to detect the targeted block and face
+    for grid_pos in raycast_to_grid(position, direction, max_distance=10.0, grid_size=GRID_SIZE):
+        if grid_pos in world.blocks:
+            # Calculate the face normal
+            face_normal = get_face_normal(position, direction, grid_pos)
 
-            for grid_pos in raycast_to_grid(position, direction, max_distance=10.0, grid_size=GRID_SIZE):
-                if grid_pos in world.blocks:
-                    # Add a block on the highlighted face
-                    face_normal = get_face_normal(position, direction, grid_pos)
-                    new_block_pos = (
-                        grid_pos[0] + face_normal[0],
-                        grid_pos[1] + face_normal[1],
-                        grid_pos[2] + face_normal[2],
-                    )
-                    if world.is_within_bounds(*new_block_pos):
-                        world.add_block(*new_block_pos)
-                    break
-                elif grid_pos[1] == 0 and world.is_within_bounds(*grid_pos):
-                    # Add a block on the floor cell
-                    world.add_block(*grid_pos)
-                    break
+            # Calculate the position for the new block
+            new_block_pos = (
+                grid_pos[0] + face_normal[0],
+                grid_pos[1] + face_normal[1],
+                grid_pos[2] + face_normal[2],
+            )
 
-            mouse_pressed = True  # Set mouse pressed state
-    else:
-        mouse_pressed = False  # Reset mouse pressed state when released
+            # Add the new block if within bounds
+            if world.is_within_bounds(*new_block_pos):
+                world.add_block(*new_block_pos)
+            break
+        elif grid_pos[1] == 0 and world.is_within_bounds(*grid_pos):
+            # Add a block on the floor cell
+            world.add_block(*grid_pos)
+            break
 
 
 def remove_block():
@@ -129,16 +125,67 @@ def highlight_block():
     position = player.get_position()
     direction = player.get_camera_direction()
 
+    # Perform raycast to detect targeted block and face
     for grid_pos in raycast_to_grid(position, direction, max_distance=10.0, grid_size=GRID_SIZE):
         if grid_pos in world.blocks:
-            # Highlight the face
+            # Calculate the face normal
             face_normal = get_face_normal(position, direction, grid_pos)
-            world.render_face_highlight(grid_pos, face_normal)
+
+            # Highlight the face being looked at
+            world.render_face_highlight(grid_pos, face_normal, color=(1.0, 1.0, 0.0))  # Yellow for face highlight
+
+            # Calculate and highlight the potential placement block
+            placement_block = (
+                grid_pos[0] + face_normal[0],
+                grid_pos[1] + face_normal[1],
+                grid_pos[2] + face_normal[2],
+            )
+            if world.is_within_bounds(*placement_block):
+                world.render_full_wireframe(placement_block, color=(0.0, 1.0, 0.0))  # Green for new block wireframe
             break
         elif grid_pos[1] == 0:
-            # Highlight the floor cell
+            # Highlight the floor cell if no block is targeted
             world.render_full_wireframe(grid_pos, color=(0.0, 1.0, 0.0))  # Green for floor highlight
             break
+
+
+def draw_crosshair():
+    """Draw a crosshair in the center of the screen."""
+    glPushMatrix()
+    glLoadIdentity()
+    glColor3f(1.0, 0.0, 0.0)  # Red crosshair
+    glLineWidth(2.0)
+
+    # Draw a small cross at the center
+    glBegin(GL_LINES)
+    glVertex2f(-0.01, 0.0)
+    glVertex2f(0.01, 0.0)
+    glVertex2f(0.0, -0.01)
+    glVertex2f(0.0, 0.01)
+    glEnd()
+
+    glPopMatrix()
+
+
+def draw_look_ray():
+    """Draw a visible ray extending from the camera."""
+    position = player.get_position()
+    direction = player.get_camera_direction()
+
+    glPushMatrix()
+    glColor3f(0.0, 1.0, 0.0)  # Green ray
+    glLineWidth(1.5)
+
+    glBegin(GL_LINES)
+    glVertex3f(position[0], position[1], position[2])  # Start at player position
+    glVertex3f(  # Extend the ray outward
+        position[0] + direction[0] * 10.0,
+        position[1] + direction[1] * 10.0,
+        position[2] + direction[2] * 10.0,
+    )
+    glEnd()
+
+    glPopMatrix()
 
 
 def get_face_normal(player_position, direction, block_position):
